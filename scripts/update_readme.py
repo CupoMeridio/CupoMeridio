@@ -1,6 +1,7 @@
 """
-Aggiorna i file SVG dinamici per il README.md (Telemetry e Modules)
-presi dalle API pubbliche di GitHub (nessuna dipendenza esterna).
+Aggiorna i file SVG dinamici per il README.md (live_telemetry.svg e dynamic_modules.svg)
+usando le API pubbliche di GitHub (nessuna dipendenza esterna).
+Esclude rigorosamente i fork per riflettere solo i progetti personali.
 """
 
 import html
@@ -9,7 +10,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -17,7 +18,9 @@ USERNAME = os.environ.get("PROFILE_USERNAME", "CupoMeridio")
 TOKEN = os.environ.get("GITHUB_TOKEN")
 SVG_MODULES_PATH = BASE_DIR / "assets" / "dynamic_modules.svg"
 SVG_TELEMETRY_PATH = BASE_DIR / "assets" / "live_telemetry.svg"
-SVG_DIAGNOSTICS_PATH = BASE_DIR / "assets" / "diagnostics.svg"
+
+# Linguaggi di markup/documentazione/notebook esclusi dal grafico delle competenze core
+EXCLUDED_LANGUAGES = {"Jupyter Notebook", "HTML", "CSS", "SCSS", "TeX"}
 
 HEADERS = {
     "Accept": "application/vnd.github+json",
@@ -27,6 +30,7 @@ HEADERS = {
 
 if TOKEN:
     HEADERS["Authorization"] = f"Bearer {TOKEN}"
+
 
 def fetch_json(url: str):
     req = urllib.request.Request(url, headers=HEADERS)
@@ -42,107 +46,206 @@ def fetch_json(url: str):
         print(f"[!] URL Error: {e.reason} for URL: {url}", file=sys.stderr)
         raise
 
+
+def fetch_all_repos() -> list[dict]:
+    repos: list[dict] = []
+    page = 1
+    while True:
+        batch = fetch_json(f"https://api.github.com/users/{USERNAME}/repos?per_page=100&sort=pushed&page={page}")
+        if not batch:
+            break
+        repos.extend(batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    return repos
+
+
+def truncate_text(text: str, max_len: int) -> str:
+    clean = " ".join(text.splitlines()[0].split())
+    if len(clean) <= max_len:
+        return clean
+    return clean[: max_len - 3].rstrip() + "..."
+
+
+def parse_iso_utc(value: str) -> datetime:
+    return datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
 def get_uptime_days() -> int:
     data = fetch_json(f"https://api.github.com/users/{USERNAME}")
-    created = datetime.strptime(data["created_at"], "%Y-%m-%dT%H:%M:%SZ")
-    created = created.replace(tzinfo=timezone.utc)
+    created = parse_iso_utc(data["created_at"])
     return (datetime.now(timezone.utc) - created).days
 
-def get_last_push():
-    events = fetch_json(f"https://api.github.com/users/{USERNAME}/events/public")
-    for event in events:
-        if event.get("type") == "PushEvent":
-            repo = event["repo"]["name"]
-            commits = event.get("payload", {}).get("commits") or []
-            if commits and isinstance(commits, list) and len(commits) > 0 and "message" in commits[-1]:
-                raw_message = commits[-1]["message"].splitlines()[0]
-                message = (raw_message[:52] + "...") if len(raw_message) > 55 else raw_message
-                return repo, message
 
-            head = event.get("payload", {}).get("head")
-            if head and head != "0000000000000000000000000000000000000000":
-                try:
-                    commit_data = fetch_json(f"https://api.github.com/repos/{repo}/commits/{head}")
-                    raw_msg = commit_data.get("commit", {}).get("message", "")
-                    if raw_msg:
-                        raw_message = raw_msg.splitlines()[0]
-                        message = (raw_message[:52] + "...") if len(raw_message) > 55 else raw_message
-                        return repo, message
-                except Exception as e:
-                    print(f"[!] Impossibile recuperare commit {head} per {repo}: {e}", file=sys.stderr)
+def format_recent_focus(personal_repos: list[dict], max_chars: int = 52) -> str:
+    items = []
+    for repo in personal_repos[:4]:
+        name = repo["name"]
+        pushed = repo.get("pushed_at")
+        date_tag = f" ({pushed[5:10]})" if pushed and len(pushed) >= 10 else ""
+        candidate = f"{name}{date_tag}"
+        joined = " · ".join(items + [candidate])
+        if items and len(joined) > max_chars:
+            break
+        items.append(candidate)
+        if len(items) == 3:
+            break
+    return " · ".join(items) if items else "n/a"
 
-            return repo, "(no commit message)"
-    return "n/a", "no recent public activity"
 
-def generate_telemetry_svg():
-    try:
-        uptime = f"{get_uptime_days()} days"
-    except (urllib.error.URLError, KeyError, ValueError):
-        uptime = "[UNAVAILABLE]"
+def get_telemetry_data(personal_repos: list[dict]) -> dict:
+    now = datetime.now(timezone.utc)
+    since_dt = now - timedelta(days=30)
+    since_iso = since_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     try:
-        repo, message = get_last_push()
-    except (urllib.error.URLError, KeyError, ValueError):
-        repo, message = "[UNAVAILABLE]", "[UNAVAILABLE]"
+        uptime_days = f"{get_uptime_days()} days"
+    except Exception:
+        uptime_days = "[UNAVAILABLE]"
+
+    if not personal_repos:
+        return {
+            "uptime": uptime_days,
+            "personal_count": "0",
+            "latest_repo": "n/a",
+            "latest_msg": "no personal repositories found",
+            "recent_focus": "n/a",
+            "pulse_30d": "n/a",
+        }
+
+    # Ordina per pushed_at decrescente
+    ordered = sorted(
+        personal_repos,
+        key=lambda r: r.get("pushed_at") or "",
+        reverse=True,
+    )
+
+    latest_repo = ordered[0]["name"]
+    latest_msg = "(no commit message)"
+    try:
+        commits = fetch_json(f"https://api.github.com/repos/{USERNAME}/{latest_repo}/commits?per_page=1")
+        if commits and isinstance(commits, list):
+            raw_msg = commits[0].get("commit", {}).get("message", "")
+            if raw_msg:
+                latest_msg = truncate_text(raw_msg, 48)
+    except Exception as e:
+        print(f"[!] Impossibile recuperare ultimo commit per {latest_repo}: {e}", file=sys.stderr)
+
+    recent_focus = format_recent_focus(ordered)
+
+    commits_30d = 0
+    active_repos_30d = 0
+    for repo in ordered[:10]:
+        pushed_at = repo.get("pushed_at")
+        if not pushed_at:
+            continue
+        if parse_iso_utc(pushed_at) < since_dt:
+            break
+        repo_name = repo["name"]
+        try:
+            recent_commits = fetch_json(
+                f"https://api.github.com/repos/{USERNAME}/{repo_name}/commits?since={since_iso}&per_page=100"
+            )
+            count = len(recent_commits) if isinstance(recent_commits, list) else 0
+            if count > 0:
+                commits_30d += count
+                active_repos_30d += 1
+        except Exception as e:
+            print(f"[!] Impossibile contare commit 30d per {repo_name}: {e}", file=sys.stderr)
+
+    if commits_30d > 0:
+        repo_word = "repo" if active_repos_30d == 1 else "repos"
+        pulse_30d = f"{commits_30d} commits across {active_repos_30d} personal {repo_word}"
+    else:
+        latest_date = (ordered[0].get("pushed_at") or "")[:10] or "n/a"
+        pulse_30d = f"0 commits in last 30d · latest push {latest_date}"
+
+    return {
+        "uptime": uptime_days,
+        "personal_count": str(len(personal_repos)),
+        "latest_repo": latest_repo,
+        "latest_msg": latest_msg,
+        "recent_focus": recent_focus,
+        "pulse_30d": pulse_30d,
+    }
+
+
+def generate_telemetry_svg(personal_repos: list[dict] | None) -> None:
+    if personal_repos is None:
+        data = {
+            "uptime": "[UNAVAILABLE]",
+            "personal_count": "ERR",
+            "latest_repo": "[UNAVAILABLE]",
+            "latest_msg": "[UNAVAILABLE]",
+            "recent_focus": "[UNAVAILABLE]",
+            "pulse_30d": "[UNAVAILABLE]",
+        }
+    else:
+        data = get_telemetry_data(personal_repos)
 
     synced_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    svg_width = 650
+    svg_height = 172
 
-    safe_repo = html.escape(repo, quote=True)
-    safe_message = html.escape(message, quote=True)
-    safe_uptime = html.escape(uptime, quote=True)
-    safe_synced_at = html.escape(synced_at, quote=True)
+    safe_repo = html.escape(data["latest_repo"], quote=True)
+    safe_msg = html.escape(data["latest_msg"], quote=True)
+    safe_focus = html.escape(data["recent_focus"], quote=True)
+    safe_pulse = html.escape(data["pulse_30d"], quote=True)
+    safe_uptime = html.escape(data["uptime"], quote=True)
+    safe_count = html.escape(data["personal_count"], quote=True)
+    safe_synced = html.escape(synced_at, quote=True)
 
-    svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="150" viewBox="0 0 650 150">
+    svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
   <style>
     .bg {{ fill: #050505; }}
     .text {{
       font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 14px;
+      font-size: 13.5px;
       fill: #ffffff;
     }}
     .accent {{ fill: #0AFFB0; }}
-    .live {{ fill: #ff5f56; font-weight: bold; animation: blink 1s infinite; }}
-    .pulse {{ animation: pulse 2s infinite alternate; }}
+    .gold {{ fill: #ffbd2e; }}
+    .muted {{
+      font-family: 'Consolas', 'Courier New', monospace;
+      fill: #8b949e;
+      font-size: 11.5px;
+    }}
+    .live {{ fill: #ff5f56; font-weight: bold; animation: blink 1.2s infinite; }}
     @keyframes blink {{
       0%, 49% {{ opacity: 1; }}
-      50%, 100% {{ opacity: 0; }}
-    }}
-    @keyframes pulse {{
-      0% {{ opacity: 0.6; }}
-      100% {{ opacity: 1; }}
+      50%, 100% {{ opacity: 0.2; }}
     }}
   </style>
-  
+
   <defs>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0AFFB0" stroke-width="0.5" stroke-opacity="0.15" />
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0AFFB0" stroke-width="0.5" stroke-opacity="0.12" />
     </pattern>
   </defs>
 
-  <rect class="bg" width="100%" height="100%" />
-  
-  <rect width="100%" height="100%" fill="url(#grid)">
+  <path class="bg" d="M0 0 H{svg_width} V{svg_height - 8} A8 8 0 0 1 {svg_width - 8} {svg_height} H8 A8 8 0 0 1 0 {svg_height - 8} Z" />
+  <rect width="100%" height="100%" fill="url(#grid)" clip-path="inset(0 round 0 0 8px 8px)">
     <animateTransform attributeName="transform" type="translate" values="0,0; -40,-40" dur="8s" repeatCount="indefinite" />
   </rect>
-  
-  <text class="text" x="20" y="30">[SYSTEM] <tspan class="live">LIVE</tspan> telemetry</text>
-  <text class="text" x="20" y="65">  uptime        :: <tspan class="accent pulse">{safe_uptime}</tspan></text>
-  <text class="text" x="20" y="85">  last_push     :: <tspan class="accent pulse">{safe_repo}</tspan></text>
-  <text class="text" x="20" y="105">  last_message  :: <tspan class="accent pulse">{safe_message}</tspan></text>
-  <text class="text" x="20" y="125">  synced_at     :: <tspan class="accent pulse">{safe_synced_at}</tspan></text>
+
+  <text class="text" x="20" y="28">[SYSTEM] <tspan class="live">LIVE</tspan> activity</text>
+  <text class="muted" x="630" y="28" text-anchor="end">synced :: {safe_synced}</text>
+
+  <text class="text" x="20" y="58" xml:space="preserve">  latest_push   :: <tspan class="accent">{safe_repo}</tspan></text>
+  <text class="text" x="20" y="80" xml:space="preserve">  commit_msg    :: <tspan class="gold">"{safe_msg}"</tspan></text>
+  <text class="text" x="20" y="104" xml:space="preserve">  recent_focus  :: <tspan class="accent">{safe_focus}</tspan></text>
+  <text class="text" x="20" y="128" xml:space="preserve">  30d_pulse     :: <tspan class="accent">{safe_pulse}</tspan></text>
+  <text class="text" x="20" y="152" xml:space="preserve">  account_age   :: <tspan class="accent">{safe_uptime}</tspan>  ·  personal_repos :: <tspan class="accent">{safe_count}</tspan></text>
 </svg>'''
-    
+
     SVG_TELEMETRY_PATH.parent.mkdir(parents=True, exist_ok=True)
     SVG_TELEMETRY_PATH.write_text(svg_content, encoding="utf-8")
     print(f"[✓] {SVG_TELEMETRY_PATH} generato con successo.")
 
-def get_language_stats():
-    try:
-        repos = fetch_json(f"https://api.github.com/users/{USERNAME}/repos?per_page=100")
-    except Exception:
-        return {}
 
-    lang_stats = {}
+def get_language_stats(repos: list[dict]) -> dict[str, float]:
+    lang_stats: dict[str, int] = {}
     for repo in repos:
         if repo.get("fork"):
             continue
@@ -150,6 +253,8 @@ def get_language_stats():
         try:
             langs = fetch_json(f"https://api.github.com/repos/{USERNAME}/{repo_name}/languages")
             for lang, bytes_count in langs.items():
+                if lang in EXCLUDED_LANGUAGES:
+                    continue
                 lang_stats[lang] = lang_stats.get(lang, 0) + bytes_count
         except Exception:
             continue
@@ -159,71 +264,48 @@ def get_language_stats():
         return {}
 
     percentages = {lang: (bytes_count / total_bytes) * 100 for lang, bytes_count in lang_stats.items()}
-    sorted_langs = dict(sorted(percentages.items(), key=lambda item: item[1], reverse=True))
-    return sorted_langs
+    return dict(sorted(percentages.items(), key=lambda item: item[1], reverse=True))
 
-def generate_modules_svg():
-    stats = get_language_stats()
+
+def generate_modules_svg(repos: list[dict] | None) -> None:
+    if not repos:
+        return
+    stats = get_language_stats(repos)
     if not stats:
         return
 
-    top_langs = list(stats.items())[:6]
+    top_langs = list(stats.items())[:7]
     svg_width = 650
-    row_height = 35
-    svg_height = len(top_langs) * row_height + 20
+    row_height = 30
+    svg_height = len(top_langs) * row_height + 42
 
-    # Mappa dei colori leggeri/cyberpunk per i linguaggi, tutti univoci
     color_map = {
-        "Java": "#ffb86c",       # Peach / Orange
-        "Python": "#8be9fd",     # Cyan
-        "C": "#bd93f9",          # Soft Purple
-        "C++": "#ff79c6",        # Pink
-        "JavaScript": "#f1fa8c", # Yellow
-        "HTML": "#ff5555",       # Red
-        "CSS": "#50fa7b",        # Light Green
-        "PHP": "#3b82f6",        # Neon Blue
-        "Dart": "#1de9b6",       # Teal
-        "Shell": "#f97316",      # Deep Orange
-        "Jupyter": "#d946ef",    # Fuchsia / Magenta
+        "Java": "#ffb86c",
+        "Python": "#8be9fd",
+        "C": "#bd93f9",
+        "C++": "#ff79c6",
+        "JavaScript": "#f1fa8c",
+        "TypeScript": "#38bdf8",
+        "PHP": "#3b82f6",
+        "Dart": "#1de9b6",
+        "Shell": "#f97316",
     }
-    fallback_colors = ["#ff79c6", "#8be9fd", "#50fa7b", "#f1fa8c", "#bd93f9", "#ffb86c", "#1de9b6", "#d946ef"]
+    fallback_colors = ["#ff79c6", "#8be9fd", "#50fa7b", "#f1fa8c", "#bd93f9", "#ffb86c", "#a78bfa"]
 
-    svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
-  <style>
-    .bg {{ fill: #050505; }}
-    .text {{
-      font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 14px;
-      fill: #ffffff;
-    }}
-    .pct {{
-      font-weight: bold;
-    }}
-    .bar-bg {{
-      fill: #161b22;
-      rx: 2px;
-    }}
-'''
-    
+    bar_max_width = 400
+    style_blocks = []
     for i, (lang, pct) in enumerate(top_langs):
-        if lang == "Jupyter Notebook":
-            lang = "Jupyter"
-            
-        target_width = int(round((pct / 100) * 360))
+        target_width = max(4, int(round((pct / 100) * bar_max_width)))
         w1 = target_width
-        w2 = max(0, target_width - 4)
-        w3 = min(360, target_width + 3)
-        dur = 3.5 + (i * 0.7) 
-        
-        # Scegli colore
+        w2 = max(2, target_width - 4)
+        w3 = min(bar_max_width, target_width + 3)
+        dur = 3.5 + (i * 0.6)
         color = color_map.get(lang, fallback_colors[i % len(fallback_colors)])
-        
-        svg_content += f'''
-    .lang-{i} {{ fill: {color}; }}
+        style_blocks.append(f'''    .lang-{i} {{ fill: {color}; }}
     .bar-{i} {{
       fill: {color};
       rx: 2px;
-      animation: load-{i} 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards, fluctuate-{i} {dur}s ease-in-out 1.5s infinite;
+      animation: load-{i} 1.4s cubic-bezier(0.4, 0, 0.2, 1) forwards, fluctuate-{i} {dur:.1f}s ease-in-out 1.4s infinite;
     }}
     @keyframes load-{i} {{
       0% {{ width: 0; }}
@@ -233,137 +315,81 @@ def generate_modules_svg():
       0%, 100% {{ width: {w1}px; }}
       33% {{ width: {w2}px; }}
       66% {{ width: {w3}px; }}
-    }}
-'''
-    
-    svg_content += "  </style>\n"
-    
-    svg_content += f'''
-  <defs>
-    <pattern id="stripes" width="40" height="40" patternUnits="userSpaceOnUse">
-      <polygon points="0,20 20,0 40,0 0,40" fill="#0AFFB0" fill-opacity="0.04"/>
-      <polygon points="40,20 40,40 20,40" fill="#0AFFB0" fill-opacity="0.04"/>
-    </pattern>
-  </defs>
-  
-  <path class="bg" d="M0 0 H{svg_width} V{svg_height - 8} A8 8 0 0 1 {svg_width - 8} {svg_height} H8 A8 8 0 0 1 0 {svg_height - 8} Z" />
-  
-  <rect x="-50" y="-50" width="150%" height="150%" fill="url(#stripes)">
-    <animateTransform attributeName="transform" type="translate" values="0,0; -40,0" dur="3s" repeatCount="indefinite" />
-  </rect>
-'''
-    
+    }}''')
+
+    rows_svg = []
     for i, (lang, pct) in enumerate(top_langs):
-        y = 10 + i * row_height
+        y = 14 + i * row_height
         safe_lang = html.escape(lang, quote=True)
-        svg_content += f'''
-  <text class="text lang-{i}" x="20" y="{y + 14}">{safe_lang}</text>
-  <text class="text" x="160" y="{y + 14}">[</text>
-  <rect class="bar-bg" x="170" y="{y + 4}" width="360" height="10" />
-  <rect class="bar-{i}" x="170" y="{y + 4}" width="0" height="10" />
-  <text class="text" x="535" y="{y + 14}">]</text>
-  <text class="text pct lang-{i}" x="560" y="{y + 14}">{int(round(pct))}%</text>
-'''
-    
-    svg_content += "</svg>"
-    
-    SVG_MODULES_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SVG_MODULES_PATH.write_text(svg_content, encoding="utf-8")
-    print(f"[✓] {SVG_MODULES_PATH} generato con successo.")
+        pct_str = f"{pct:.1f}%" if pct < 10 else f"{int(round(pct))}%"
+        rows_svg.append(f'''  <text class="text lang-{i}" x="20" y="{y + 14}">{safe_lang}</text>
+  <text class="text" x="130" y="{y + 14}">[</text>
+  <rect class="bar-bg" x="140" y="{y + 4}" width="{bar_max_width}" height="10" />
+  <rect class="bar-{i}" x="140" y="{y + 4}" width="0" height="10" />
+  <text class="text" x="545" y="{y + 14}">]</text>
+  <text class="text pct lang-{i}" x="568" y="{y + 14}">{pct_str}</text>''')
 
-
-def get_user_diagnostics():
-    try:
-        user_data = fetch_json(f"https://api.github.com/users/{USERNAME}")
-        repos = fetch_json(f"https://api.github.com/users/{USERNAME}/repos?per_page=100")
-        
-        total_stars = sum(repo.get("stargazers_count", 0) for repo in repos if not repo.get("fork"))
-        
-        return {
-            "error": False,
-            "repos": user_data.get("public_repos", 0),
-            "stars": total_stars,
-            "followers": user_data.get("followers", 0),
-            "following": user_data.get("following", 0)
-        }
-    except Exception as e:
-        print(f"[!] Impossibile recuperare la diagnostica utente: {e}", file=sys.stderr)
-        # Fallback to visual placeholder instead of mock data
-        return {
-            "error": True,
-            "repos": "ERR",
-            "stars": "ERR",
-            "followers": "ERR",
-            "following": "ERR"
-        }
-
-def generate_diagnostics_svg():
-    stats = get_user_diagnostics()
-    val_class = "err" if stats.get("error") else "val"
-
-    svg_width = 650
-    svg_height = 140
-    
-    safe_repos = html.escape(str(stats['repos']), quote=True)
-    safe_stars = html.escape(str(stats['stars']), quote=True)
-    safe_followers = html.escape(str(stats['followers']), quote=True)
-    safe_following = html.escape(str(stats['following']), quote=True)
-
+    footer_y = svg_height - 12
     svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
   <style>
     .bg {{ fill: #050505; }}
     .text {{
       font-family: 'Consolas', 'Courier New', monospace;
-      font-size: 14px;
+      font-size: 13.5px;
       fill: #ffffff;
-      opacity: 0;
-      animation: type 0.5s forwards;
     }}
-    .accent {{ fill: #0AFFB0; }}
-    .hl {{ fill: #ff5f56; font-weight: bold; }}
-    .val {{ fill: #f1fa8c; }}
-    .err {{ fill: #ff5555; animation: glitch 1.5s infinite; }}
-    
-    .l1 {{ animation-delay: 0.1s; }}
-    .l2 {{ animation-delay: 0.3s; }}
-    .l3 {{ animation-delay: 0.5s; }}
-    .l4 {{ animation-delay: 0.7s; }}
-
-    @keyframes type {{
-      0% {{ opacity: 0; }}
-      100% {{ opacity: 1; }}
+    .pct {{ font-weight: bold; }}
+    .muted {{
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11px;
+      fill: #8b949e;
     }}
-    @keyframes glitch {{
-      0%, 100% {{ opacity: 1; }}
-      50% {{ opacity: 0.3; }}
+    .bar-bg {{
+      fill: #161b22;
+      rx: 2px;
     }}
+{chr(10).join(style_blocks)}
   </style>
 
   <defs>
-    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#0AFFB0" stroke-width="0.5" stroke-opacity="0.05" />
+    <pattern id="stripes" width="40" height="40" patternUnits="userSpaceOnUse">
+      <polygon points="0,20 20,0 40,0 0,40" fill="#0AFFB0" fill-opacity="0.035"/>
+      <polygon points="40,20 40,40 20,40" fill="#0AFFB0" fill-opacity="0.035"/>
     </pattern>
   </defs>
 
-  <path class="bg" d="M0 0 H650 V{svg_height - 8} A8 8 0 0 1 642 {svg_height} H8 A8 8 0 0 1 0 {svg_height - 8} Z" />
-  <rect width="100%" height="100%" fill="url(#grid)" />
+  <path class="bg" d="M0 0 H{svg_width} V{svg_height - 8} A8 8 0 0 1 {svg_width - 8} {svg_height} H8 A8 8 0 0 1 0 {svg_height - 8} Z" />
 
-  <text class="text l1" x="20" y="30" xml:space="preserve"><tspan class="accent">[+]</tspan> RUNNING SYSTEM DIAGNOSTICS...</text>
-  <text class="text l2" x="20" y="60" xml:space="preserve">    DATA.REPOSITORIES <tspan class="hl">></tspan>  <tspan class="{val_class}">{safe_repos}</tspan> DEPLOYED</text>
-  <text class="text l3" x="20" y="85" xml:space="preserve">    DATA.STARGAZERS   <tspan class="hl">></tspan>  <tspan class="{val_class}">{safe_stars}</tspan> DETECTED</text>
-  <text class="text l4" x="20" y="110" xml:space="preserve">    DATA.NETWORK      <tspan class="hl">></tspan>  <tspan class="{val_class}">{safe_followers}</tspan> FOLLOWERS, <tspan class="{val_class}">{safe_following}</tspan> FOLLOWING</text>
+  <rect x="-50" y="-50" width="150%" height="150%" fill="url(#stripes)">
+    <animateTransform attributeName="transform" type="translate" values="0,0; -40,0" dur="3s" repeatCount="indefinite" />
+  </rect>
+
+{chr(10).join(rows_svg)}
+
+  <text class="muted" x="20" y="{footer_y}">* non-fork repos · code languages only (excludes HTML/CSS/TeX/notebooks)</text>
 </svg>'''
 
-    SVG_DIAGNOSTICS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SVG_DIAGNOSTICS_PATH.write_text(svg_content, encoding="utf-8")
-    print(f"[✓] {SVG_DIAGNOSTICS_PATH} generato con successo.")
+    SVG_MODULES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    SVG_MODULES_PATH.write_text(svg_content, encoding="utf-8")
+    print(f"[✓] {SVG_MODULES_PATH} generato con successo.")
 
 
 def main() -> int:
-    generate_telemetry_svg()
-    generate_modules_svg()
-    generate_diagnostics_svg()
+    try:
+        all_repos = fetch_all_repos()
+        personal_repos = [
+            r for r in all_repos
+            if not r.get("fork") and r.get("name", "").lower() != USERNAME.lower()
+        ]
+    except Exception as e:
+        print(f"[!] Errore nel recupero dei repository: {e}", file=sys.stderr)
+        all_repos = None
+        personal_repos = None
+
+    generate_telemetry_svg(personal_repos)
+    generate_modules_svg(all_repos)
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

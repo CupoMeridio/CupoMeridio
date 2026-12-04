@@ -1,3 +1,7 @@
+<!--
+  live_telemetry.svg - Generato automaticamente da scripts/update_readme.py.
+  Chiude in basso la finestra Hero (angoli arrotondati solo sotto, sopra si salda a profile.svg).
+-->
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="172" viewBox="0 0 650 172">
   <style>
     .bg { fill: #050505; }
@@ -8,11 +12,13 @@
     }
     .accent { fill: #0AFFB0; }
     .gold { fill: #ffbd2e; }
+    /* font-family esplicito obbligatorio sui nodi text.muted autonomi per mantenere il monospace */
     .muted {
       font-family: 'Consolas', 'Courier New', monospace;
       fill: #8b949e;
       font-size: 11.5px;
     }
+    /* Badge LIVE rosso lampeggiante */
     .live { fill: #ff5f56; font-weight: bold; animation: blink 1.2s infinite; }
     @keyframes blink {
       0%, 49% { opacity: 1; }
@@ -21,22 +27,26 @@
   </style>
 
   <defs>
+    <!-- Griglia di sfondo 40x40px identica a profile.svg per continuita' visiva -->
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0AFFB0" stroke-width="0.5" stroke-opacity="0.12" />
     </pattern>
   </defs>
 
+  <!-- Path di sfondo con soli angoli inferiori arrotondati (raggio 8 in basso a dx e sx) -->
   <path class="bg" d="M0 0 H650 V164 A8 8 0 0 1 642 172 H8 A8 8 0 0 1 0 164 Z" />
+
+  <!-- clip-path="inset(0 round 0 0 8px 8px)" arrotonda la griglia solo sugli angoli bassi -->
   <rect width="100%" height="100%" fill="url(#grid)" clip-path="inset(0 round 0 0 8px 8px)">
     <animateTransform attributeName="transform" type="translate" values="0,0; -40,-40" dur="8s" repeatCount="indefinite" />
   </rect>
 
   <text class="text" x="20" y="28">[SYSTEM] <tspan class="live">LIVE</tspan> activity</text>
-  <text class="muted" x="630" y="28" text-anchor="end">synced :: 2026-12-03 23:32 UTC</text>
+  <text class="muted" x="630" y="28" text-anchor="end">synced :: 2026-12-04 06:35 UTC</text>
 
-  <text class="text" x="20" y="58" xml:space="preserve">  latest_push   :: <tspan class="accent">Launchpad-Online</tspan></text>
-  <text class="text" x="20" y="80" xml:space="preserve">  commit_msg    :: <tspan class="gold">"Merge pull request #9 from CupoMeridio/develop"</tspan></text>
-  <text class="text" x="20" y="104" xml:space="preserve">  recent_focus  :: <tspan class="accent">Launchpad-Online (12-01) · scc-project (11-27)</tspan></text>
-  <text class="text" x="20" y="128" xml:space="preserve">  30d_pulse     :: <tspan class="accent">74 commits across 7 personal repos</tspan></text>
+  <text class="text" x="20" y="58" xml:space="preserve">  latest_push   :: <tspan class="accent">rubrica-java-mvc</tspan></text>
+  <text class="text" x="20" y="80" xml:space="preserve">  commit_msg    :: <tspan class="gold">"ci(docs): deploy Doxygen docs to GitHub Pages..."</tspan></text>
+  <text class="text" x="20" y="104" xml:space="preserve">  recent_focus  :: <tspan class="accent">rubrica-java-mvc (12-04) · Launchpad-Online (12-01)</tspan></text>
+  <text class="text" x="20" y="128" xml:space="preserve">  30d_pulse     :: <tspan class="accent">72 commits across 8 personal repos</tspan></text>
   <text class="text" x="20" y="152" xml:space="preserve">  account_age   :: <tspan class="accent">3350 days</tspan>  ·  personal_repos :: <tspan class="accent">13</tspan></text>
 </svg>

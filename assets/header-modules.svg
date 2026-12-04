@@ -1,3 +1,7 @@
+<!--
+  header-modules.svg — Intestazione della sezione [01] LOADED MODULES.
+  Arrotonda solo i due angoli superiori per saldarsi senza stacco con dynamic_modules.svg sotto.
+-->
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="44" viewBox="0 0 650 44">
   <style>
     .bg { fill: #050505; }
@@ -9,6 +13,7 @@
       letter-spacing: 0.5px;
     }
     .accent { fill: #0AFFB0; }
+    /* Sovrascrive font-weight e font-size ereditati da .text sul tspan interno */
     .muted { fill: #8b949e; font-weight: normal; font-size: 12px; }
     .cursor {
       fill: #0AFFB0;
@@ -20,7 +25,19 @@
     }
   </style>
 
+  <!--
+    <path> per avere solo i due angoli superiori arrotondati di raggio 8 (<rect rx="8"> li arrotonda tutti e 4):
+    - M8 0             : parti da (8, 0)
+    - H642             : linea orizzontale fino a x=642 (lascia 8px per l'angolo destro)
+    - A8 8 0 0 1 650 8 : arco di raggio 8x8, sweep=1 (orario) fino a (650, 8)
+    - V44 H0 V8        : scendi fino in fondo (y=44), torna a x=0, risali a y=8 (angoli bassi dritti)
+    - A8 8 0 0 1 8 0   : chiudi l'angolo in alto a sinistra fino a (8, 0)
+    - Z                : chiudi il tracciato
+  -->
   <path class="bg" d="M8 0 H642 A8 8 0 0 1 650 8 V44 H0 V8 A8 8 0 0 1 8 0 Z" />
+
   <text class="text" x="20" y="27" xml:space="preserve"><tspan class="accent">[01]</tspan> LOADED MODULES <tspan class="muted">:: core programming languages across personal repos</tspan><tspan class="cursor">_</tspan></text>
+
+  <!-- Linea divisoria verso dynamic_modules.svg -->
   <line x1="0" y1="43.5" x2="650" y2="43.5" stroke="#0AFFB0" stroke-opacity="0.18" />
 </svg>

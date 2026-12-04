@@ -10,6 +10,11 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = BASE_DIR / "assets" / "projects"
 
+# Ogni dizionario definisce una card cliccabile:
+# - pid / name / status : compongono la riga di intestazione (PID XXXX ── nome ──── [STATO])
+# - tag                 : mostrato in giallo prima della prima riga ([origine · disciplina])
+# - lines               : righe descrittive (max ~68-74 caratteri totali per restare nei 650px)
+# - filename            : nome del file SVG generato in assets/projects/
 PROJECTS = [
     {
         "pid": "PID 0001",
@@ -184,20 +189,25 @@ PROJECTS = [
 
 def render_card(proj: dict) -> str:
     line_count = len(proj["lines"])
+    # Altezza dinamica in base al numero di righe:
+    # 54px (margine alto + header) + 20px per riga descrittiva + 28px (riga link + margine basso)
     svg_height = 54 + (line_count * 20) + 28
     svg_width = 650
 
+    # html.escape evita che caratteri come &, <, > nei testi rompano la sintassi XML dell'SVG
     safe_pid = html.escape(proj["pid"], quote=True)
     safe_name = html.escape(proj["name"], quote=True)
     safe_status = html.escape(proj["status"], quote=True)
     safe_tag = html.escape(proj["tag"], quote=True)
     safe_link = html.escape(proj["repo_display"], quote=True)
 
+    # I progetti [RUNNING] pulsano con bordo verde; quelli [IDLE] restano statici in ciano tenue
     is_running = proj["status"] == "[RUNNING]"
     status_class = "accent status" if is_running else "idle"
     border_color = "#0AFFB0" if is_running else "#8be9fd"
     border_opacity = "0.24" if is_running else "0.15"
 
+    # Calcola quanti trattini "─" servono tra il nome e lo stato per arrivare alla colonna ~66
     used_len = len(proj["pid"]) + 4 + len(proj["name"]) + 2 + len(proj["status"])
     dash_count = max(3, 66 - used_len)
     dashes = "─" * dash_count
@@ -222,13 +232,15 @@ def render_card(proj: dict) -> str:
 
     body_svg = "\n".join(body_texts)
 
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
+    return f'''<!-- Card processo generata da scripts/generate_project_cards.py ({safe_pid}: {safe_name}) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
   <style>
     .card-bg {{
       fill: #050505;
       stroke: #161b22;
       stroke-width: 1px;
     }}
+    /* Secondo rettangolo sovrapposto con fill="none" per dare un alone colorato al bordo */
     .border-glow {{
       stroke: {border_color};
       stroke-opacity: {border_opacity};
@@ -245,6 +257,7 @@ def render_card(proj: dict) -> str:
     .tree {{ fill: #444444; }}
     .tags {{ fill: #ffbd2e; }}
     .link {{ fill: #58a6ff; font-weight: 500; }}
+    /* alternate fa rimbalzare l'animazione avanti e indietro (0.65 -> 1 -> 0.65) */
     .status {{
       animation: pulse 2s infinite alternate;
     }}
@@ -255,18 +268,22 @@ def render_card(proj: dict) -> str:
   </style>
 
   <defs>
+    <!-- Pattern CRT scanlines: rettangolo alto 2px ogni 4px di altezza, ripetuto e traslato verso l'alto -->
     <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
       <rect width="4" height="2" fill="#0AFFB0" fill-opacity="0.025" />
     </pattern>
   </defs>
 
+  <!-- x="0.5" y="0.5" e width/height - 1 evitano che il bordo da 1px venga tagliato ai margini del viewBox -->
   <rect class="card-bg" x="0.5" y="0.5" width="{svg_width - 1}" height="{svg_height - 1}" rx="8" />
   <rect class="border-glow" x="0.5" y="0.5" width="{svg_width - 1}" height="{svg_height - 1}" rx="8" />
 
+  <!-- Livello scanlines animate in loop continuo -->
   <rect width="100%" height="100%" fill="url(#scanlines)" rx="8">
     <animateTransform attributeName="transform" type="translate" values="0,0; 0,-4" dur="2s" repeatCount="indefinite" />
   </rect>
 
+  <!-- Intestazione processo e albero descrittivo (xml:space="preserve" mantiene gli spazi di allineamento) -->
   <text class="text" x="20" y="30" xml:space="preserve">{safe_pid} ── <tspan class="accent">{safe_name}</tspan> {dashes} <tspan class="{status_class}">{safe_status}</tspan></text>
 
 {body_svg}
@@ -275,6 +292,7 @@ def render_card(proj: dict) -> str:
 
 def main() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    # Rimuove eventuali vecchie card rimaste dopo riordini o rinomine di PID
     expected = {proj["filename"] for proj in PROJECTS}
     for old_file in OUTPUT_DIR.glob("*.svg"):
         if old_file.name not in expected:

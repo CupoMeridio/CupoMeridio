@@ -1,3 +1,7 @@
+<!--
+  header-processes.svg — Intestazione autonoma della sezione [02] PROCESS TABLE.
+  Ha tutti e 4 gli angoli arrotondati e un bordo sottile verde (#0AFFB0 al 22% di opacita').
+-->
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="44" viewBox="0 0 650 44">
   <style>
     .bg { fill: #050505; }
@@ -20,6 +24,13 @@
     }
   </style>
 
+  <!--
+    Trucco del mezzo pixel con stroke-width="1px":
+    x="0.5" y="0.5" e width="649" height="43" (1px in meno del viewBox 650x44)
+    evitano che meta' del bordo da 1px finisca fuori dal viewBox e venga tagliata.
+    rx="8" arrotonda tutti e 4 gli angoli.
+  -->
   <rect class="bg" x="0.5" y="0.5" width="649" height="43" rx="8" stroke="#0AFFB0" stroke-opacity="0.22" />
+
   <text class="text" x="20" y="27" xml:space="preserve"><tspan class="accent">[02]</tspan> PROCESS TABLE <tspan class="muted">:: personal repositories (running &amp; idle)</tspan><tspan class="cursor">_</tspan></text>
 </svg>

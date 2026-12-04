@@ -1,11 +1,27 @@
+<!--
+  profile.svg — Finestra centrale del profilo (sezione whoami).
+  Si incastra esattamente sotto matrix-banner.svg e sopra live_telemetry.svg
+  (stessa larghezza logica 650px, senza angoli arrotondati propri).
+
+  Attributi radice <svg>:
+  - xmlns      : namespace XML obbligatorio affinche' browser e GitHub interpretino il file come SVG.
+  - width="100%": adatta il grafico alla larghezza del contenitore (su GitHub ~896px).
+  - height="190": altezza nominale; con viewBox fissato, il browser mantiene le proporzioni.
+  - viewBox="0 0 650 190": sistema di coordinate interne (x da 0 a 650, y da 0 a 190).
+-->
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="190" viewBox="0 0 650 190">
   <style>
+    /* Sfondo del terminale (fill = colore di riempimento negli elementi SVG) */
     .bg { fill: #050505; }
+
+    /* Stile base per tutte le righe di testo */
     .text {
       font-family: 'Consolas', 'Courier New', monospace;
       font-size: 13.5px;
       fill: #ffffff;
     }
+
+    /* Classi colore usate nei tspan per evidenziare parti di una stessa riga */
     .prompt { fill: #0AFFB0; font-weight: bold; }
     .accent { fill: #0AFFB0; }
     .muted {
@@ -14,10 +30,23 @@
       fill: #8b949e;
     }
     .string { fill: #ffbd2e; }
+
+    /* Cursore finale lampeggiante: step-end fa uno scatto netto on/off senza sfumatura */
     .cursor {
       fill: #ffffff;
       animation: blink 1s step-end infinite;
     }
+
+    /*
+      Rotazione delle 18 frasi in LOG:
+      - Ciclo totale: 72s (4s a frase).
+      - Finestra di ogni frase: 100% / 18 = 5.55% del ciclo.
+      - Nel @keyframes qcycle: entra da 0% a 1.0%, resta visibile fino a 4.4%, esce entro 5.55%.
+      - Gli animation-delay sono NEGATIVI cosi' a t=0 la q1 e' gia' visibile (al secondo 0.8)
+        e ogni frase successiva parte esattamente 4s dopo la precedente (passo = -4.0s).
+      - Se aggiungi/togli frasi: nuovo_ciclo = N * 4s, ricalcola le % di qcycle su (100 / N)%
+        e distanzia i delay di 4s ciascuno.
+    */
     .quote {
       opacity: 0;
       animation: qcycle 72s infinite;
@@ -40,6 +69,7 @@
     .q16 { animation-delay: -12.8s; }
     .q17 { animation-delay: -8.8s; }
     .q18 { animation-delay: -4.8s; }
+
     @keyframes qcycle {
       0% { opacity: 0; }
       1.0%, 4.4% { opacity: 1; }
@@ -51,29 +81,53 @@
     }
   </style>
 
+  <!-- <defs> contiene risorse riutilizzabili (pattern, gradienti, clipPath) che non vengono disegnate da sole -->
   <defs>
+    <!--
+      Griglia 40x40px:
+      - patternUnits="userSpaceOnUse": le misure (40x40) sono in coordinate del viewBox, non in %.
+      - <path d="M 40 0 L 0 0 0 40">:
+          M 40 0  -> sposta la penna in alto a destra (40,0) senza disegnare
+          L 0 0   -> traccia linea fino all'angolo (0,0)
+          0 40    -> traccia linea fino in basso a sinistra (0,40)
+        Ripetuto in mosaico, forma una griglia continua a linee sottili (stroke-width="0.5").
+    -->
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0AFFB0" stroke-width="0.5" stroke-opacity="0.12" />
     </pattern>
   </defs>
 
+  <!-- Rettangolo di sfondo pieno (#050505) -->
   <rect class="bg" width="100%" height="100%" />
+
+  <!-- Rettangolo riempito col pattern #grid e animato con SMIL (<animateTransform>):
+       traslando esattamente di (-40, -40) in 8s, il loop infinito risulta continuo senza scatti -->
   <rect width="100%" height="100%" fill="url(#grid)">
     <animateTransform attributeName="transform" type="translate" values="0,0; -40,-40" dur="8s" repeatCount="indefinite" />
   </rect>
 
-  <!-- Compact command line + whoami context -->
+  <!--
+    Riga di prompt:
+    - x, y: posizione della baseline del testo (in SVG y indica la base delle lettere, non il bordo alto).
+    - text-anchor="end": allinea la fine del testo esattamente su x="630" (margine destro coerente con x="20" a sinistra).
+  -->
   <text class="text" x="20" y="26"><tspan class="prompt">┌─[vittorio@unisa]─[~]</tspan></text>
   <text class="muted" x="630" y="26" text-anchor="end">[uid=1000(vittorio) · groups=unisa,dev]</text>
   <text class="text" x="20" y="46"><tspan class="prompt">└──╼ $</tspan> ./whoami --verbose<tspan class="cursor">_</tspan></text>
 
-  <!-- Core bio -->
+  <!--
+    xml:space="preserve": dice a SVG di NON comprimere gli spazi multipli consecutivi,
+    indispensabile per incolonnare i "::" e le virgolette in stile terminale.
+    Nota: in XML il carattere "&" va sempre scritto come "&amp;".
+  -->
   <text class="text" x="20" y="76" xml:space="preserve"> <tspan class="accent">ROLE</tspan>    :: Computer Engineering student @ UNISA</text>
   <text class="text" x="20" y="98" xml:space="preserve"> <tspan class="accent">STACK</tspan>   :: Java / JavaFX · Python / PyTorch · C (STM32) · JS / Bash</text>
   <text class="text" x="20" y="120" xml:space="preserve"> <tspan class="accent">BUILD</tspan>   :: desktop apps, ML pipelines, embedded drivers &amp; Linux tooling</text>
   <text class="text" x="20" y="142" xml:space="preserve"> <tspan class="accent">ORIGIN</tspan>  :: most projects start as exam specs, some outgrow that</text>
   <text class="text" x="20" y="166" xml:space="preserve"> <tspan class="accent">LOG</tspan>     :: </text>
 
+  <!-- Le 18 frasi sono tutte sovrapposte alle stesse coordinate (x=20, y=166) con 12 spazi iniziali;
+       solo una alla volta ha opacity=1 grazie alle classi q1..q18 -->
   <text class="text quote q1"  x="20" y="166" xml:space="preserve">            <tspan class="string">"coding without EDM is just typing in silence"</tspan></text>
   <text class="text quote q2"  x="20" y="166" xml:space="preserve">            <tspan class="string">"for those who come after: write clean docs. tomorrow comes."</tspan></text>
   <text class="text quote q3"  x="20" y="166" xml:space="preserve">            <tspan class="string">"Bravo Six, going dark (mode)"</tspan></text>
@@ -93,5 +147,6 @@
   <text class="text quote q17" x="20" y="166" xml:space="preserve">            <tspan class="string">"powered by EDM, Kali terminals and stubborn curiosity"</tspan></text>
   <text class="text quote q18" x="20" y="166" xml:space="preserve">            <tspan class="string">"sleep? no, just one more commit"</tspan></text>
 
+  <!-- Linea sottile di separazione tra profile.svg e live_telemetry.svg (y=189.5 evita antialiasing sfocato su 1px) -->
   <line x1="0" y1="189.5" x2="650" y2="189.5" stroke="#0AFFB0" stroke-opacity="0.18" />
 </svg>

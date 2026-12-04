@@ -1,3 +1,4 @@
+<!-- Card processo generata da scripts/generate_project_cards.py (PID 0002: launchpad-online) -->
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="142" viewBox="0 0 650 142">
   <style>
     .card-bg {
@@ -5,6 +6,7 @@
       stroke: #161b22;
       stroke-width: 1px;
     }
+    /* Secondo rettangolo sovrapposto con fill="none" per dare un alone colorato al bordo */
     .border-glow {
       stroke: #0AFFB0;
       stroke-opacity: 0.24;
@@ -21,6 +23,7 @@
     .tree { fill: #444444; }
     .tags { fill: #ffbd2e; }
     .link { fill: #58a6ff; font-weight: 500; }
+    /* alternate fa rimbalzare l'animazione avanti e indietro (0.65 -> 1 -> 0.65) */
     .status {
       animation: pulse 2s infinite alternate;
     }
@@ -31,18 +34,22 @@
   </style>
 
   <defs>
+    <!-- Pattern CRT scanlines: rettangolo alto 2px ogni 4px di altezza, ripetuto e traslato verso l'alto -->
     <pattern id="scanlines" width="4" height="4" patternUnits="userSpaceOnUse">
       <rect width="4" height="2" fill="#0AFFB0" fill-opacity="0.025" />
     </pattern>
   </defs>
 
+  <!-- x="0.5" y="0.5" e width/height - 1 evitano che il bordo da 1px venga tagliato ai margini del viewBox -->
   <rect class="card-bg" x="0.5" y="0.5" width="649" height="141" rx="8" />
   <rect class="border-glow" x="0.5" y="0.5" width="649" height="141" rx="8" />
 
+  <!-- Livello scanlines animate in loop continuo -->
   <rect width="100%" height="100%" fill="url(#scanlines)" rx="8">
     <animateTransform attributeName="transform" type="translate" values="0,0; 0,-4" dur="2s" repeatCount="indefinite" />
   </rect>
 
+  <!-- Intestazione processo e albero descrittivo (xml:space="preserve" mantiene gli spazi di allineamento) -->
   <text class="text" x="20" y="30" xml:space="preserve">PID 0002 ── <tspan class="accent">launchpad-online</tspan> ─────────────────────────── <tspan class="accent status">[RUNNING]</tspan></text>
 
   <text class="text" x="20" y="54" xml:space="preserve"><tspan class="tree">   │</tspan>  <tspan class="tags">[self-driven · web audio &amp; pwa]</tspan>  Launchpad performance app</text>

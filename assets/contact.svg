@@ -1,3 +1,7 @@
+<!--
+  contact.svg — Card finale contatti con effetto radar animato.
+  In README.md e' avvolta da <a href="mailto:..."> per renderla cliccabile.
+-->
 <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="96" viewBox="0 0 650 96">
   <style>
     .bg { fill: #050505; }
@@ -9,7 +13,11 @@
     .prompt { fill: #0AFFB0; font-weight: bold; }
     .accent { fill: #0AFFB0; }
     .link { fill: #58a6ff; }
-    .muted { fill: #8b949e; font-size: 12px; }
+    .muted {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 12px;
+      fill: #8b949e;
+    }
     .cursor {
       fill: #ffffff;
       animation: blink 1s step-end infinite;
@@ -18,25 +26,35 @@
       0%, 49% { opacity: 1; }
       50%, 100% { opacity: 0; }
     }
+
+    /*
+      Animazione radar: il raggio (r) del cerchio si espande da 0 a 340px
+      mentre l'opacita' scende a 0 e lo spessore del bordo aumenta per l'effetto onda.
+    */
     @keyframes radar-pulse {
       0% { r: 0; opacity: 0.9; stroke-width: 2; }
       100% { r: 340px; opacity: 0; stroke-width: 8; }
     }
     .radar {
-      fill: none;
+      fill: none;          /* Solo contorno, niente riempimento interno */
       stroke: #0AFFB0;
       opacity: 0;
       animation: radar-pulse 6s ease-out infinite;
     }
+    /* Due cerchi sfasati di 3s su un ciclo di 6s generano un impulso ogni 3s */
     .r1 { animation-delay: 0s; }
     .r2 { animation-delay: 3s; }
   </style>
 
+  <!-- Sfondo con bordo sottile; il <rect> funge anche da cornice del viewBox 650x96 -->
   <rect class="bg" x="0.5" y="0.5" width="649" height="95" rx="8" stroke="#0AFFB0" stroke-opacity="0.22" />
+
+  <!-- Origine delle onde radar al centro esatto del rettangolo (650/2 = 325, 96/2 = 48) -->
   <circle class="radar r1" cx="325" cy="48" />
   <circle class="radar r2" cx="325" cy="48" />
 
-  <text class="text" x="20" y="28"><tspan class="prompt">┌─[vittorio@unisa]─[~]</tspan><tspan class="muted" dx="215">[click to mail ↗]</tspan></text>
+  <text class="text" x="20" y="28"><tspan class="prompt">┌─[vittorio@unisa]─[~]</tspan></text>
+  <text class="muted" x="630" y="28" text-anchor="end">[click to mail ↗]</text>
   <text class="text" x="20" y="48"><tspan class="prompt">└──╼ $</tspan> cat contact.log<tspan class="cursor">_</tspan></text>
   <text class="text" x="20" y="75" xml:space="preserve"> <tspan class="accent">mail</tspan>  :: <tspan class="link">vittoriopostiglione22@gmail.com</tspan></text>
 </svg>

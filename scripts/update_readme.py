@@ -20,6 +20,7 @@ SVG_MODULES_PATH = BASE_DIR / "assets" / "dynamic_modules.svg"
 SVG_TELEMETRY_PATH = BASE_DIR / "assets" / "live_telemetry.svg"
 
 # Linguaggi di markup/documentazione/notebook esclusi dal grafico delle competenze core
+# (altrimenti JSON dei .ipynb, Javadoc HTML o relazioni LaTeX falsano le percentuali basate sui byte)
 EXCLUDED_LANGUAGES = {"Jupyter Notebook", "HTML", "CSS", "SCSS", "TeX"}
 
 HEADERS = {
@@ -33,6 +34,7 @@ if TOKEN:
 
 
 def fetch_json(url: str):
+    """Esegue una GET JSON verso le API GitHub gestendo errori HTTP/rete."""
     req = urllib.request.Request(url, headers=HEADERS)
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
@@ -48,6 +50,7 @@ def fetch_json(url: str):
 
 
 def fetch_all_repos() -> list[dict]:
+    """Scarica tutti i repository pubblici paginati, ordinati per pushed_at decrescente."""
     repos: list[dict] = []
     page = 1
     while True:
@@ -62,6 +65,7 @@ def fetch_all_repos() -> list[dict]:
 
 
 def truncate_text(text: str, max_len: int) -> str:
+    """Estrae la prima riga del commit message e la tronca a max_len caratteri."""
     clean = " ".join(text.splitlines()[0].split())
     if len(clean) <= max_len:
         return clean
@@ -79,6 +83,7 @@ def get_uptime_days() -> int:
 
 
 def format_recent_focus(personal_repos: list[dict], max_chars: int = 52) -> str:
+    """Compone l'elenco dei repo recenti (es. repo1 (MM-DD) · repo2 (MM-DD)) restando dentro max_chars."""
     items = []
     for repo in personal_repos[:4]:
         name = repo["name"]
@@ -95,6 +100,7 @@ def format_recent_focus(personal_repos: list[dict], max_chars: int = 52) -> str:
 
 
 def get_telemetry_data(personal_repos: list[dict]) -> dict:
+    """Raccoglie ultimo push, ultimo messaggio, focus recente, commit 30d ed eta' account."""
     now = datetime.now(timezone.utc)
     since_dt = now - timedelta(days=30)
     since_iso = since_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -114,7 +120,6 @@ def get_telemetry_data(personal_repos: list[dict]) -> dict:
             "pulse_30d": "n/a",
         }
 
-    # Ordina per pushed_at decrescente
     ordered = sorted(
         personal_repos,
         key=lambda r: r.get("pushed_at") or "",
@@ -172,6 +177,7 @@ def get_telemetry_data(personal_repos: list[dict]) -> dict:
 
 
 def generate_telemetry_svg(personal_repos: list[dict] | None) -> None:
+    """Genera assets/live_telemetry.svg (parte inferiore della finestra Hero unificata)."""
     if personal_repos is None:
         data = {
             "uptime": "[UNAVAILABLE]",
@@ -196,7 +202,11 @@ def generate_telemetry_svg(personal_repos: list[dict] | None) -> None:
     safe_count = html.escape(data["personal_count"], quote=True)
     safe_synced = html.escape(synced_at, quote=True)
 
-    svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
+    svg_content = f'''<!--
+  live_telemetry.svg - Generato automaticamente da scripts/update_readme.py.
+  Chiude in basso la finestra Hero (angoli arrotondati solo sotto, sopra si salda a profile.svg).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
   <style>
     .bg {{ fill: #050505; }}
     .text {{
@@ -206,11 +216,13 @@ def generate_telemetry_svg(personal_repos: list[dict] | None) -> None:
     }}
     .accent {{ fill: #0AFFB0; }}
     .gold {{ fill: #ffbd2e; }}
+    /* font-family esplicito obbligatorio sui nodi text.muted autonomi per mantenere il monospace */
     .muted {{
       font-family: 'Consolas', 'Courier New', monospace;
       fill: #8b949e;
       font-size: 11.5px;
     }}
+    /* Badge LIVE rosso lampeggiante */
     .live {{ fill: #ff5f56; font-weight: bold; animation: blink 1.2s infinite; }}
     @keyframes blink {{
       0%, 49% {{ opacity: 1; }}
@@ -219,12 +231,16 @@ def generate_telemetry_svg(personal_repos: list[dict] | None) -> None:
   </style>
 
   <defs>
+    <!-- Griglia di sfondo 40x40px identica a profile.svg per continuita' visiva -->
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#0AFFB0" stroke-width="0.5" stroke-opacity="0.12" />
     </pattern>
   </defs>
 
+  <!-- Path di sfondo con soli angoli inferiori arrotondati (raggio 8 in basso a dx e sx) -->
   <path class="bg" d="M0 0 H{svg_width} V{svg_height - 8} A8 8 0 0 1 {svg_width - 8} {svg_height} H8 A8 8 0 0 1 0 {svg_height - 8} Z" />
+
+  <!-- clip-path="inset(0 round 0 0 8px 8px)" arrotonda la griglia solo sugli angoli bassi -->
   <rect width="100%" height="100%" fill="url(#grid)" clip-path="inset(0 round 0 0 8px 8px)">
     <animateTransform attributeName="transform" type="translate" values="0,0; -40,-40" dur="8s" repeatCount="indefinite" />
   </rect>
@@ -245,6 +261,7 @@ def generate_telemetry_svg(personal_repos: list[dict] | None) -> None:
 
 
 def get_language_stats(repos: list[dict]) -> dict[str, float]:
+    """Somma i byte dei linguaggi su tutti i repo non-fork escludendo EXCLUDED_LANGUAGES."""
     lang_stats: dict[str, int] = {}
     for repo in repos:
         if repo.get("fork"):
@@ -268,6 +285,7 @@ def get_language_stats(repos: list[dict]) -> dict[str, float]:
 
 
 def generate_modules_svg(repos: list[dict] | None) -> None:
+    """Genera assets/dynamic_modules.svg con barre animate proporzionali alle % linguaggi."""
     if not repos:
         return
     stats = get_language_stats(repos)
@@ -277,6 +295,7 @@ def generate_modules_svg(repos: list[dict] | None) -> None:
     top_langs = list(stats.items())[:7]
     svg_width = 650
     row_height = 30
+    # Altezza = righe * 30px + 42px (padding alto e nota a pie' di grafico)
     svg_height = len(top_langs) * row_height + 42
 
     color_map = {
@@ -292,15 +311,21 @@ def generate_modules_svg(repos: list[dict] | None) -> None:
     }
     fallback_colors = ["#ff79c6", "#8be9fd", "#50fa7b", "#f1fa8c", "#bd93f9", "#ffb86c", "#a78bfa"]
 
+    # Larghezza massima (100%) del contenitore barra: da x=140 a x=540
     bar_max_width = 400
     style_blocks = []
     for i, (lang, pct) in enumerate(top_langs):
+        # Converte % in pixel su 400px max; min 4px per rendere visibili anche valori ~1%
         target_width = max(4, int(round((pct / 100) * bar_max_width)))
+        # Oscilla di pochi px (-4/+3) dopo il caricamento iniziale per simulare carico live
         w1 = target_width
         w2 = max(2, target_width - 4)
         w3 = min(bar_max_width, target_width + 3)
         dur = 3.5 + (i * 0.6)
         color = color_map.get(lang, fallback_colors[i % len(fallback_colors)])
+        # Due animazioni concatenate:
+        # 1) load-i (1.4s, forwards): carica la barra da 0 fino a target_width e mantiene il valore
+        # 2) fluctuate-i (inizia a 1.4s, infinite): oscillazione continua asincrona per ogni riga
         style_blocks.append(f'''    .lang-{i} {{ fill: {color}; }}
     .bar-{i} {{
       fill: {color};
@@ -322,6 +347,8 @@ def generate_modules_svg(repos: list[dict] | None) -> None:
         y = 14 + i * row_height
         safe_lang = html.escape(lang, quote=True)
         pct_str = f"{pct:.1f}%" if pct < 10 else f"{int(round(pct))}%"
+        # Per ogni linguaggio: etichetta (x=20), "[" (x=130), sfondo scuro barra (x=140..540),
+        # barra animata (parte da width=0), "]" (x=545), percentuale (x=568)
         rows_svg.append(f'''  <text class="text lang-{i}" x="20" y="{y + 14}">{safe_lang}</text>
   <text class="text" x="130" y="{y + 14}">[</text>
   <rect class="bar-bg" x="140" y="{y + 4}" width="{bar_max_width}" height="10" />
@@ -330,7 +357,11 @@ def generate_modules_svg(repos: list[dict] | None) -> None:
   <text class="text pct lang-{i}" x="568" y="{y + 14}">{pct_str}</text>''')
 
     footer_y = svg_height - 12
-    svg_content = f'''<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
+    svg_content = f'''<!--
+  dynamic_modules.svg - Generato automaticamente da scripts/update_readme.py.
+  Si aggancia sotto header-modules.svg (angoli arrotondati solo in basso).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="{svg_height}" viewBox="0 0 {svg_width} {svg_height}">
   <style>
     .bg {{ fill: #050505; }}
     .text {{
@@ -352,14 +383,17 @@ def generate_modules_svg(repos: list[dict] | None) -> None:
   </style>
 
   <defs>
+    <!-- Pattern strisce diagonali 40x40px composte da due poligoni triangolari semi-trasparenti -->
     <pattern id="stripes" width="40" height="40" patternUnits="userSpaceOnUse">
       <polygon points="0,20 20,0 40,0 0,40" fill="#0AFFB0" fill-opacity="0.035"/>
       <polygon points="40,20 40,40 20,40" fill="#0AFFB0" fill-opacity="0.035"/>
     </pattern>
   </defs>
 
+  <!-- Sfondo con soli angoli inferiori arrotondati -->
   <path class="bg" d="M0 0 H{svg_width} V{svg_height - 8} A8 8 0 0 1 {svg_width - 8} {svg_height} H8 A8 8 0 0 1 0 {svg_height - 8} Z" />
 
+  <!-- Strisce diagonali animate orizzontalmente di -40px in 3s -->
   <rect x="-50" y="-50" width="150%" height="150%" fill="url(#stripes)">
     <animateTransform attributeName="transform" type="translate" values="0,0; -40,0" dur="3s" repeatCount="indefinite" />
   </rect>

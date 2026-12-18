@@ -28,12 +28,12 @@
     }
     @keyframes load-0 {
       0% { width: 0; }
-      100% { width: 121px; }
+      100% { width: 122px; }
     }
     @keyframes fluctuate-0 {
-      0%, 100% { width: 121px; }
-      33% { width: 117px; }
-      66% { width: 124px; }
+      0%, 100% { width: 122px; }
+      33% { width: 118px; }
+      66% { width: 125px; }
     }
     .lang-1 { fill: #ffb86c; }
     .bar-1 {
@@ -43,12 +43,12 @@
     }
     @keyframes load-1 {
       0% { width: 0; }
-      100% { width: 119px; }
+      100% { width: 117px; }
     }
     @keyframes fluctuate-1 {
-      0%, 100% { width: 119px; }
-      33% { width: 115px; }
-      66% { width: 122px; }
+      0%, 100% { width: 117px; }
+      33% { width: 113px; }
+      66% { width: 120px; }
     }
     .lang-2 { fill: #8be9fd; }
     .bar-2 {
@@ -58,12 +58,12 @@
     }
     @keyframes load-2 {
       0% { width: 0; }
-      100% { width: 81px; }
+      100% { width: 82px; }
     }
     @keyframes fluctuate-2 {
-      0%, 100% { width: 81px; }
-      33% { width: 77px; }
-      66% { width: 84px; }
+      0%, 100% { width: 82px; }
+      33% { width: 78px; }
+      66% { width: 85px; }
     }
     .lang-3 { fill: #1de9b6; }
     .bar-3 {
@@ -154,7 +154,7 @@
   <rect class="bar-bg" x="140" y="48" width="400" height="10" />
   <rect class="bar-1" x="140" y="48" width="0" height="10" />
   <text class="text" x="545" y="58">]</text>
-  <text class="text pct lang-1" x="568" y="58">30%</text>
+  <text class="text pct lang-1" x="568" y="58">29%</text>
   <text class="text lang-2" x="20" y="88">Python</text>
   <text class="text" x="130" y="88">[</text>
   <rect class="bar-bg" x="140" y="78" width="400" height="10" />

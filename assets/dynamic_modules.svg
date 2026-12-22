@@ -28,12 +28,12 @@
     }
     @keyframes load-0 {
       0% { width: 0; }
-      100% { width: 136px; }
+      100% { width: 135px; }
     }
     @keyframes fluctuate-0 {
-      0%, 100% { width: 136px; }
-      33% { width: 132px; }
-      66% { width: 139px; }
+      0%, 100% { width: 135px; }
+      33% { width: 131px; }
+      66% { width: 138px; }
     }
     .lang-1 { fill: #ffb86c; }
     .bar-1 {
@@ -58,12 +58,12 @@
     }
     @keyframes load-2 {
       0% { width: 0; }
-      100% { width: 78px; }
+      100% { width: 80px; }
     }
     @keyframes fluctuate-2 {
-      0%, 100% { width: 78px; }
-      33% { width: 74px; }
-      66% { width: 81px; }
+      0%, 100% { width: 80px; }
+      33% { width: 76px; }
+      66% { width: 83px; }
     }
     .lang-3 { fill: #1de9b6; }
     .bar-3 {
@@ -160,13 +160,13 @@
   <rect class="bar-bg" x="140" y="78" width="400" height="10" />
   <rect class="bar-2" x="140" y="78" width="0" height="10" />
   <text class="text" x="545" y="88">]</text>
-  <text class="text pct lang-2" x="568" y="88">19%</text>
+  <text class="text pct lang-2" x="568" y="88">20%</text>
   <text class="text lang-3" x="20" y="118">Dart</text>
   <text class="text" x="130" y="118">[</text>
   <rect class="bar-bg" x="140" y="108" width="400" height="10" />
   <rect class="bar-3" x="140" y="108" width="0" height="10" />
   <text class="text" x="545" y="118">]</text>
-  <text class="text pct lang-3" x="568" y="118">6.0%</text>
+  <text class="text pct lang-3" x="568" y="118">5.9%</text>
   <text class="text lang-4" x="20" y="148">Shell</text>
   <text class="text" x="130" y="148">[</text>
   <rect class="bar-bg" x="140" y="138" width="400" height="10" />
@@ -178,7 +178,7 @@
   <rect class="bar-bg" x="140" y="168" width="400" height="10" />
   <rect class="bar-5" x="140" y="168" width="0" height="10" />
   <text class="text" x="545" y="178">]</text>
-  <text class="text pct lang-5" x="568" y="178">3.3%</text>
+  <text class="text pct lang-5" x="568" y="178">3.2%</text>
   <text class="text lang-6" x="20" y="208">C</text>
   <text class="text" x="130" y="208">[</text>
   <rect class="bar-bg" x="140" y="198" width="400" height="10" />

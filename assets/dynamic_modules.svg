@@ -28,12 +28,12 @@
     }
     @keyframes load-0 {
       0% { width: 0; }
-      100% { width: 135px; }
+      100% { width: 142px; }
     }
     @keyframes fluctuate-0 {
-      0%, 100% { width: 135px; }
-      33% { width: 131px; }
-      66% { width: 138px; }
+      0%, 100% { width: 142px; }
+      33% { width: 138px; }
+      66% { width: 145px; }
     }
     .lang-1 { fill: #ffb86c; }
     .bar-1 {
@@ -43,12 +43,12 @@
     }
     @keyframes load-1 {
       0% { width: 0; }
-      100% { width: 111px; }
+      100% { width: 107px; }
     }
     @keyframes fluctuate-1 {
-      0%, 100% { width: 111px; }
-      33% { width: 107px; }
-      66% { width: 114px; }
+      0%, 100% { width: 107px; }
+      33% { width: 103px; }
+      66% { width: 110px; }
     }
     .lang-2 { fill: #8be9fd; }
     .bar-2 {
@@ -58,12 +58,12 @@
     }
     @keyframes load-2 {
       0% { width: 0; }
-      100% { width: 80px; }
+      100% { width: 78px; }
     }
     @keyframes fluctuate-2 {
-      0%, 100% { width: 80px; }
-      33% { width: 76px; }
-      66% { width: 83px; }
+      0%, 100% { width: 78px; }
+      33% { width: 74px; }
+      66% { width: 81px; }
     }
     .lang-3 { fill: #1de9b6; }
     .bar-3 {
@@ -73,12 +73,12 @@
     }
     @keyframes load-3 {
       0% { width: 0; }
-      100% { width: 24px; }
+      100% { width: 23px; }
     }
     @keyframes fluctuate-3 {
-      0%, 100% { width: 24px; }
-      33% { width: 20px; }
-      66% { width: 27px; }
+      0%, 100% { width: 23px; }
+      33% { width: 19px; }
+      66% { width: 26px; }
     }
     .lang-4 { fill: #f97316; }
     .bar-4 {
@@ -88,12 +88,12 @@
     }
     @keyframes load-4 {
       0% { width: 0; }
-      100% { width: 21px; }
+      100% { width: 20px; }
     }
     @keyframes fluctuate-4 {
-      0%, 100% { width: 21px; }
-      33% { width: 17px; }
-      66% { width: 24px; }
+      0%, 100% { width: 20px; }
+      33% { width: 16px; }
+      66% { width: 23px; }
     }
     .lang-5 { fill: #3b82f6; }
     .bar-5 {
@@ -148,31 +148,31 @@
   <rect class="bar-bg" x="140" y="18" width="400" height="10" />
   <rect class="bar-0" x="140" y="18" width="0" height="10" />
   <text class="text" x="545" y="28">]</text>
-  <text class="text pct lang-0" x="568" y="28">34%</text>
+  <text class="text pct lang-0" x="568" y="28">36%</text>
   <text class="text lang-1" x="20" y="58">Java</text>
   <text class="text" x="130" y="58">[</text>
   <rect class="bar-bg" x="140" y="48" width="400" height="10" />
   <rect class="bar-1" x="140" y="48" width="0" height="10" />
   <text class="text" x="545" y="58">]</text>
-  <text class="text pct lang-1" x="568" y="58">28%</text>
+  <text class="text pct lang-1" x="568" y="58">27%</text>
   <text class="text lang-2" x="20" y="88">Python</text>
   <text class="text" x="130" y="88">[</text>
   <rect class="bar-bg" x="140" y="78" width="400" height="10" />
   <rect class="bar-2" x="140" y="78" width="0" height="10" />
   <text class="text" x="545" y="88">]</text>
-  <text class="text pct lang-2" x="568" y="88">20%</text>
+  <text class="text pct lang-2" x="568" y="88">19%</text>
   <text class="text lang-3" x="20" y="118">Dart</text>
   <text class="text" x="130" y="118">[</text>
   <rect class="bar-bg" x="140" y="108" width="400" height="10" />
   <rect class="bar-3" x="140" y="108" width="0" height="10" />
   <text class="text" x="545" y="118">]</text>
-  <text class="text pct lang-3" x="568" y="118">5.9%</text>
+  <text class="text pct lang-3" x="568" y="118">5.8%</text>
   <text class="text lang-4" x="20" y="148">Shell</text>
   <text class="text" x="130" y="148">[</text>
   <rect class="bar-bg" x="140" y="138" width="400" height="10" />
   <rect class="bar-4" x="140" y="138" width="0" height="10" />
   <text class="text" x="545" y="148">]</text>
-  <text class="text pct lang-4" x="568" y="148">5.2%</text>
+  <text class="text pct lang-4" x="568" y="148">5.0%</text>
   <text class="text lang-5" x="20" y="178">PHP</text>
   <text class="text" x="130" y="178">[</text>
   <rect class="bar-bg" x="140" y="168" width="400" height="10" />
@@ -184,7 +184,7 @@
   <rect class="bar-bg" x="140" y="198" width="400" height="10" />
   <rect class="bar-6" x="140" y="198" width="0" height="10" />
   <text class="text" x="545" y="208">]</text>
-  <text class="text pct lang-6" x="568" y="208">1.3%</text>
+  <text class="text pct lang-6" x="568" y="208">1.2%</text>
 
   <text class="muted" x="20" y="240">* non-fork repos · code languages only (excludes HTML/CSS/TeX/notebooks)</text>
 </svg>

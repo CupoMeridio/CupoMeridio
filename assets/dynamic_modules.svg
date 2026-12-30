@@ -28,12 +28,12 @@
     }
     @keyframes load-0 {
       0% { width: 0; }
-      100% { width: 142px; }
+      100% { width: 148px; }
     }
     @keyframes fluctuate-0 {
-      0%, 100% { width: 142px; }
-      33% { width: 138px; }
-      66% { width: 145px; }
+      0%, 100% { width: 148px; }
+      33% { width: 144px; }
+      66% { width: 151px; }
     }
     .lang-1 { fill: #ffb86c; }
     .bar-1 {
@@ -43,12 +43,12 @@
     }
     @keyframes load-1 {
       0% { width: 0; }
-      100% { width: 107px; }
+      100% { width: 105px; }
     }
     @keyframes fluctuate-1 {
-      0%, 100% { width: 107px; }
-      33% { width: 103px; }
-      66% { width: 110px; }
+      0%, 100% { width: 105px; }
+      33% { width: 101px; }
+      66% { width: 108px; }
     }
     .lang-2 { fill: #8be9fd; }
     .bar-2 {
@@ -58,12 +58,12 @@
     }
     @keyframes load-2 {
       0% { width: 0; }
-      100% { width: 78px; }
+      100% { width: 76px; }
     }
     @keyframes fluctuate-2 {
-      0%, 100% { width: 78px; }
-      33% { width: 74px; }
-      66% { width: 81px; }
+      0%, 100% { width: 76px; }
+      33% { width: 72px; }
+      66% { width: 79px; }
     }
     .lang-3 { fill: #1de9b6; }
     .bar-3 {
@@ -103,12 +103,12 @@
     }
     @keyframes load-5 {
       0% { width: 0; }
-      100% { width: 13px; }
+      100% { width: 12px; }
     }
     @keyframes fluctuate-5 {
-      0%, 100% { width: 13px; }
-      33% { width: 9px; }
-      66% { width: 16px; }
+      0%, 100% { width: 12px; }
+      33% { width: 8px; }
+      66% { width: 15px; }
     }
     .lang-6 { fill: #bd93f9; }
     .bar-6 {
@@ -148,13 +148,13 @@
   <rect class="bar-bg" x="140" y="18" width="400" height="10" />
   <rect class="bar-0" x="140" y="18" width="0" height="10" />
   <text class="text" x="545" y="28">]</text>
-  <text class="text pct lang-0" x="568" y="28">36%</text>
+  <text class="text pct lang-0" x="568" y="28">37%</text>
   <text class="text lang-1" x="20" y="58">Java</text>
   <text class="text" x="130" y="58">[</text>
   <rect class="bar-bg" x="140" y="48" width="400" height="10" />
   <rect class="bar-1" x="140" y="48" width="0" height="10" />
   <text class="text" x="545" y="58">]</text>
-  <text class="text pct lang-1" x="568" y="58">27%</text>
+  <text class="text pct lang-1" x="568" y="58">26%</text>
   <text class="text lang-2" x="20" y="88">Python</text>
   <text class="text" x="130" y="88">[</text>
   <rect class="bar-bg" x="140" y="78" width="400" height="10" />
@@ -166,19 +166,19 @@
   <rect class="bar-bg" x="140" y="108" width="400" height="10" />
   <rect class="bar-3" x="140" y="108" width="0" height="10" />
   <text class="text" x="545" y="118">]</text>
-  <text class="text pct lang-3" x="568" y="118">5.8%</text>
+  <text class="text pct lang-3" x="568" y="118">5.6%</text>
   <text class="text lang-4" x="20" y="148">Shell</text>
   <text class="text" x="130" y="148">[</text>
   <rect class="bar-bg" x="140" y="138" width="400" height="10" />
   <rect class="bar-4" x="140" y="138" width="0" height="10" />
   <text class="text" x="545" y="148">]</text>
-  <text class="text pct lang-4" x="568" y="148">5.0%</text>
+  <text class="text pct lang-4" x="568" y="148">4.9%</text>
   <text class="text lang-5" x="20" y="178">PHP</text>
   <text class="text" x="130" y="178">[</text>
   <rect class="bar-bg" x="140" y="168" width="400" height="10" />
   <rect class="bar-5" x="140" y="168" width="0" height="10" />
   <text class="text" x="545" y="178">]</text>
-  <text class="text pct lang-5" x="568" y="178">3.2%</text>
+  <text class="text pct lang-5" x="568" y="178">3.1%</text>
   <text class="text lang-6" x="20" y="208">C</text>
   <text class="text" x="130" y="208">[</text>
   <rect class="bar-bg" x="140" y="198" width="400" height="10" />
